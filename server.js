@@ -789,14 +789,14 @@ async function callInventoryGas(payload) {
 }
 
 // Folder Drive tempat foto dokumen peminjaman disimpan.
-const PEMINJAMAN_FOLDER_ID = process.env.PEMINJAMAN_FOLDER_ID || '1BAT-cLypnvr0RSto5FylT7bffCuRLBOA';
+const PEMINJAMAN_FOLDER_ID = process.env.PEMINJAMAN_FOLDER_ID || '18kiIU9hHAmC5Yf7WmV1o-5PFFqquj4Ju';
 
 // Folder Drive tempat foto bukti pengembalian disimpan.
-const PENGEMBALIAN_FOLDER_ID = process.env.PENGEMBALIAN_FOLDER_ID || '1NGavvjShJHkasmUvSBS-d7-mq-HtwU0G';
+const PENGEMBALIAN_FOLDER_ID = process.env.PENGEMBALIAN_FOLDER_ID || '1tcqCSEQfTut5HKgguVM76YaxxehFnuJk';
 
 // Folder Drive tempat foto aset baru disimpan.
-// https://drive.google.com/drive/folders/19IVhj6ZnBVGEGpXpoWg6osAv-Z0uby-2
-const ASET_FOLDER_ID = process.env.ASET_FOLDER_ID || '19IVhj6ZnBVGEGpXpoWg6osAv-Z0uby-2';
+// https://drive.google.com/drive/folders/1coSLX7HYOeLJuO9440C9eHsK9RUVJAxf
+const ASET_FOLDER_ID = process.env.ASET_FOLDER_ID || '1coSLX7HYOeLJuO9440C9eHsK9RUVJAxf';
 
 // Link foto yang belum berhasil ditulis ke kolom Document (Apps Script versi lama
 // belum punya action setDocument). Disimpan lokal, lalu ditambal otomatis

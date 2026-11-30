@@ -17,14 +17,14 @@
  */
 
 // ---------- KONFIGURASI ----------
-var SPREADSHEET_ID = '1S-XXqjpK8oMoIAE-zQl-VlIpafWV1NDzLHJsneGLTXU';
+var SPREADSHEET_ID = '1pbu1TkEaBK29F2rtyZQBBuTfWM3y5o2R0Ae4gUrdFMI';
 
 // Sheet dipetakan lewat GID (bukan nama) supaya aman kalau tab di-rename.
-// Angka di bawah milik spreadsheet di atas - GID melekat pada satu spreadsheet.
-// Kalau SPREADSHEET_ID diganti, jalankan action 'listSheets' untuk mendapatkan
-// GID yang baru, jangan menebak.
-var GID_INVENTORY = 1285045192; // tab "Asset"      : Id, Nama Aset, Kategori, Merk, Kondisi, Lokasi, Status, Tgl Masuk, Umur, Dokumen
-var GID_KELUAR = 2006783089;    // tab "Peminjaman" : Tanggal, Id, Nama Aset, Kategori, Merk, Kondisi Keluar, Lokasi, Status, Tgl Rencana Kembali, Document
+// GID melekat pada satu spreadsheet, jadi angka di bawah TIDAK ikut berpindah
+// saat SPREADSHEET_ID diganti. Kalau diganti lagi, jalankan action 'listSheets'
+// (atau fungsi logSheets dari editor) untuk angka yang baru - jangan menebak.
+var GID_INVENTORY = 0;          // tab "Asset"      : Id, Nama Aset, Kategori, Merk, Kondisi, Lokasi, Status, Tgl Masuk, Umur, Dokumen, Group
+var GID_KELUAR = 1817493050;    // tab "Peminjaman" : Tanggal, Id, Nama Aset, Kategori, Merk, Kondisi Keluar, Lokasi, Status, Tgl Rencana Kembali, Document
 
 // Spreadsheet ini tidak punya tab Master - daftar pilihan form diambil dari tab
 // "Dropdown" dan dari nilai yang sudah terpakai. sheetMasterAman() menangkap
@@ -32,7 +32,7 @@ var GID_KELUAR = 2006783089;    // tab "Peminjaman" : Tanggal, Id, Nama Aset, Ka
 // maksudnya: sengaja tidak ada, bukan angka sisa spreadsheet lama.
 var GID_MASTER = -1;
 
-var SCRIPT_VERSION = '2026-10-01-spreadsheet-asset-baru';
+var SCRIPT_VERSION = '2026-11-30-sheet-dan-folder-baru';
 
 // Sheet berisi daftar pilihan form. Tiap kolom = satu field (Kategori, Kondisi,
 // Status, dst), isi di bawah header = pilihannya. Dicari berdasarkan nama tab.
@@ -76,16 +76,16 @@ var ID_KODE_TETAP = '20200729';
 var TZ = 'Asia/Jakarta';
 
 // Folder Drive tujuan upload foto dokumen peminjaman.
-// https://drive.google.com/drive/folders/1BAT-cLypnvr0RSto5FylT7bffCuRLBOA
-var DRIVE_FOLDER_ID = '1BAT-cLypnvr0RSto5FylT7bffCuRLBOA';
+// https://drive.google.com/drive/folders/18kiIU9hHAmC5Yf7WmV1o-5PFFqquj4Ju
+var DRIVE_FOLDER_ID = '18kiIU9hHAmC5Yf7WmV1o-5PFFqquj4Ju';
 
 // Folder Drive tujuan upload foto bukti pengembalian.
-// https://drive.google.com/drive/folders/1NGavvjShJHkasmUvSBS-d7-mq-HtwU0G
-var DRIVE_FOLDER_PENGEMBALIAN_ID = '1NGavvjShJHkasmUvSBS-d7-mq-HtwU0G';
+// https://drive.google.com/drive/folders/1tcqCSEQfTut5HKgguVM76YaxxehFnuJk
+var DRIVE_FOLDER_PENGEMBALIAN_ID = '1tcqCSEQfTut5HKgguVM76YaxxehFnuJk';
 
 // Folder Drive tujuan upload foto aset (dipakai saat menambah aset baru).
-// https://drive.google.com/drive/folders/19IVhj6ZnBVGEGpXpoWg6osAv-Z0uby-2
-var DRIVE_FOLDER_ASET_ID = '19IVhj6ZnBVGEGpXpoWg6osAv-Z0uby-2';
+// https://drive.google.com/drive/folders/1coSLX7HYOeLJuO9440C9eHsK9RUVJAxf
+var DRIVE_FOLDER_ASET_ID = '1coSLX7HYOeLJuO9440C9eHsK9RUVJAxf';
 
 // Header baku tiap sheet (dipakai saat sheet masih kosong)
 var HEADER_INVENTORY = ['Id', 'Nama Aset', 'Kategori', 'Merk', 'Kondisi', 'Lokasi', 'Status', 'Tgl Masuk', 'Umur', 'Dokumen', 'Group'];
@@ -207,6 +207,20 @@ function listSheets() {
         nama: getSS().getName(),
         sheets: daftar
     };
+}
+
+/**
+ * JALANKAN DARI EDITOR APPS SCRIPT (pilih fungsi ini lalu tekan Run).
+ *
+ * Isinya sama dengan action 'listSheets', tapi hasilnya dicetak ke Execution log
+ * sehingga tidak perlu deployment yang sudah jalan. Dipakai saat SPREADSHEET_ID
+ * baru diganti dan deploy belum bisa dilakukan: GID untuk GID_INVENTORY dan
+ * GID_KELUAR tetap bisa dibaca dari sini.
+ */
+function logSheets() {
+    var hasil = listSheets();
+    Logger.log(JSON.stringify(hasil, null, 2));
+    return hasil;
 }
 
 /** Ambil sheet berdasarkan GID. */
@@ -1435,26 +1449,42 @@ function checkDrive() {
         }
     }
 
+    // Ketiga folder sama-sama wajib: satu saja tidak bisa diakses, salah satu
+    // jenis unggahan akan gagal diam-diam saat dipakai.
     var peminjaman = cek(DRIVE_FOLDER_ID);
     var pengembalian = cek(DRIVE_FOLDER_PENGEMBALIAN_ID);
+    var aset = cek(DRIVE_FOLDER_ASET_ID);
 
-    if (!peminjaman.ok || !pengembalian.ok) {
-        var gagal = peminjaman.ok ? pengembalian : peminjaman;
+    var semua = [
+        { label: 'peminjaman', hasil: peminjaman },
+        { label: 'pengembalian', hasil: pengembalian },
+        { label: 'aset', hasil: aset }
+    ];
+
+    var gagal = semua.filter(function (f) { return !f.hasil.ok; });
+
+    if (gagal.length) {
         return {
             status: 'error',
-            message: 'Folder Drive ' + gagal.folderId + ' tidak bisa diakses: ' + gagal.error,
+            message: 'Folder Drive tidak bisa diakses: ' + gagal.map(function (f) {
+                return f.label + ' (' + f.hasil.folderId + ') - ' + f.hasil.error;
+            }).join('; '),
             peminjaman: peminjaman,
-            pengembalian: pengembalian
+            pengembalian: pengembalian,
+            aset: aset
         };
     }
 
     return {
         status: 'success',
-        message: 'Folder Drive siap: ' + peminjaman.folderName + ' & ' + pengembalian.folderName,
+        message: 'Folder Drive siap: ' + semua.map(function (f) {
+            return f.hasil.folderName;
+        }).join(', '),
         folderId: DRIVE_FOLDER_ID,
         folderName: peminjaman.folderName,
         peminjaman: peminjaman,
-        pengembalian: pengembalian
+        pengembalian: pengembalian,
+        aset: aset
     };
 }
 
@@ -1470,7 +1500,7 @@ function testUploadSetup() {
     if (hasil.status !== 'success') return hasil;
 
     // Tulis file kecil lalu hapus lagi, untuk memastikan izin tulis benar-benar ada.
-    [DRIVE_FOLDER_ID, DRIVE_FOLDER_PENGEMBALIAN_ID].forEach(function (id) {
+    [DRIVE_FOLDER_ID, DRIVE_FOLDER_PENGEMBALIAN_ID, DRIVE_FOLDER_ASET_ID].forEach(function (id) {
         var folder = DriveApp.getFolderById(id);
         var file = folder.createFile(Utilities.newBlob('test upload', 'text/plain', 'TEST_HAPUS_SAJA.txt'));
         Logger.log('File uji dibuat di ' + folder.getName() + ': ' + file.getUrl());
